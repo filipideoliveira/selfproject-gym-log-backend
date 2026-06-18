@@ -1,8 +1,8 @@
 package com.app.logworkout.log.exception;
 
 import com.app.logworkout.log.dto.ApiErrorDTO;
-import org.aspectj.weaver.ast.Not;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -11,66 +11,48 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(NotFoundException.class)
-    public ApiErrorDTO handleNotFound(NotFoundException ex){
-        return new ApiErrorDTO(
-                HttpStatus.NOT_FOUND.value(),
-                "NOT_FOUND",
-                ex.getMessage()
-        );
+    public ResponseEntity<ApiErrorDTO> handleNotFound(NotFoundException ex) {
+        return buildError(HttpStatus.NOT_FOUND, "NOT_FOUND", ex.getMessage());
     }
 
     @ExceptionHandler(BadRequestException.class)
-    public ApiErrorDTO handleBadRequest(BadRequestException ex){
-        return new ApiErrorDTO(
-                HttpStatus.BAD_REQUEST.value(),
-                "BAD_REQUEST",
-                ex.getMessage()
-        );
+    public ResponseEntity<ApiErrorDTO> handleBadRequest(BadRequestException ex) {
+        return buildError(HttpStatus.BAD_REQUEST, "BAD_REQUEST", ex.getMessage());
     }
 
     @ExceptionHandler(UnauthorizedException.class)
-    public ApiErrorDTO handleUnauthorized(UnauthorizedException ex){
-        return new ApiErrorDTO(
-                HttpStatus.UNAUTHORIZED.value(),
-                "UNAUTHORIZED",
-                ex.getMessage()
-        );
+    public ResponseEntity<ApiErrorDTO> handleUnauthorized(UnauthorizedException ex) {
+        return buildError(HttpStatus.UNAUTHORIZED, "UNAUTHORIZED", ex.getMessage());
     }
 
     @ExceptionHandler(ForbiddenException.class)
-    public ApiErrorDTO handleForbidden(ForbiddenException ex){
-        return new ApiErrorDTO(
-                HttpStatus.FORBIDDEN.value(),
-                "FORBIDDEN",
-                ex.getMessage()
-        );
+    public ResponseEntity<ApiErrorDTO> handleForbidden(ForbiddenException ex) {
+        return buildError(HttpStatus.FORBIDDEN, "FORBIDDEN", ex.getMessage());
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ApiErrorDTO handleValidation(MethodArgumentNotValidException ex){
+    public ResponseEntity<ApiErrorDTO> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult()
                 .getFieldErrors()
                 .stream()
                 .findFirst()
-                .map(err -> err.getField() + ": " + err.getDefaultMessage())
+                .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .orElse("Dados inválidos");
 
-        return new ApiErrorDTO(
-                HttpStatus.BAD_REQUEST.value(),
-                "VALIDATION_ERROR",
-                message
-        );
+        return buildError(HttpStatus.BAD_REQUEST, "VALIDATION_ERROR", message);
     }
 
     @ExceptionHandler(Exception.class)
-    public ApiErrorDTO handleGeneric(Exception ex){
-        return new ApiErrorDTO(
-                HttpStatus.INTERNAL_SERVER_ERROR.value(),
-                "INTERNAL_ERROR",
-                "Erro inesperado"
-        );
+    public ResponseEntity<ApiErrorDTO> handleGeneric(Exception ex) {
+        return buildError(HttpStatus.INTERNAL_SERVER_ERROR, "INTERNAL_ERROR", "Erro inesperado");
     }
 
-
-
+    private ResponseEntity<ApiErrorDTO> buildError(
+            HttpStatus status,
+            String error,
+            String message
+    ) {
+        ApiErrorDTO body = new ApiErrorDTO(status.value(), error, message);
+        return ResponseEntity.status(status).body(body);
+    }
 }
